@@ -45,7 +45,8 @@ def repeat_ohlcv_data():
             pass
     return ohlcv_data(c,t,int(l))
 
-def ohlcv_data(coin,timeframe,limit):
+def ohlcv_data(coin,timeframe,limit,since=None):
+    # Optional UTC timestamp (milliseconds). Existing 3-argument calls still work.
     if coin not in VALID_SYMBOLS:
         raise MarketError([f"Invalid symbol {coin}"])
     if timeframe not in VALID_TIMEFRAMES:
@@ -54,9 +55,10 @@ def ohlcv_data(coin,timeframe,limit):
     if not x:
         raise MarketError([reason])
 
-    return exchange.fetch_ohlcv(coin,timeframe,limit=limit)
+    return exchange.fetch_ohlcv(coin,timeframe,limit=limit,since=since)
 
-def file_convert(data):
+def file_convert(data, output_name=None):
+    # Optional filename avoids overwriting another feature's raw CSV.
     file = {"timestamp":[],"open":[],"high":[],"low":[],"close":[],"volume":[]}
     for raw in data:
         file["timestamp"].append(datetime.strftime(pd.to_datetime(raw[0],unit="ms",utc=True),"%Y-%m-%dT%H:%M:%SZ"))
@@ -66,7 +68,11 @@ def file_convert(data):
         file["close"].append(raw[4])
         file["volume"].append(raw[5])
 
-    if filename:
+    RAW_DATA.mkdir(parents=True, exist_ok=True)
+    if output_name is not None:
+        # Write chart files inside raw_data/, never elsewhere.
+        path = RAW_DATA / Path(output_name).name
+    elif filename:
         path = RAW_DATA / input("Enter file name: ")
     else:
         path = RAW_DATA / "ohlcv.csv"
