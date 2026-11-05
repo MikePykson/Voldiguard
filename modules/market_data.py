@@ -20,8 +20,6 @@ exchange.load_markets()
 VALID_SYMBOLS = exchange.symbols
 VALID_TIMEFRAMES = [i for i in exchange.timeframes]
 
-# fetch_ohlcv is giving us the time open high low close and volume
-#print(exchange.fetch_ohlcv("BTC/USD","1d",limit=30))
 class MarketError(Exception):
     def __init__(self, problems):
         self.problems = list(problems)

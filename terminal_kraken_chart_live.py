@@ -1,4 +1,4 @@
-"""Terminal OHLCV chart for the Voldiguard project.
+"""Live-refreshing terminal OHLCV chart for the Voldiguard project.
 
 Put this file beside main.py, with your existing modules/ folder alongside it.
 Requires the small backwards-compatible changes to modules/market_data.py
@@ -9,13 +9,14 @@ import math
 import os
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
 # --------------------------- SETTINGS ---------------------------
 SYMBOL = "BTC/USD"           # Kraken trading pair.
-TIMEFRAME = "1d"            # E.g. "5m", "1h", "1d".
+TIMEFRAME = "1m"            # 1-minute candles are easier to watch update live.
 CANDLE_COUNT = 60            # Most Kraken OHLCV queries are limited to 720 candles.
 PRICE_FIELD = "close"        # "open", "high", "low", "close" or "volume".
 
@@ -25,9 +26,14 @@ END_DATE = None              # E.g. "2026-10-31" (UTC); includes this whole day.
 GRAPH_HEIGHT = 18            # Graph height in terminal rows.
 MAX_GRAPH_WIDTH = 110        # Graph width in terminal characters.
 DATE_LABEL_EVERY = 10        # Try a label every 10 data points.
-DATE_FORMAT = "%d %b"      # For 5m data, "%H:%M" may be more helpful.
+DATE_FORMAT = "%H:%M"      # Show hours/minutes along the X-axis.
 PRICE_MIN = None            # None = automatically choose the lower Y-axis value.
 PRICE_MAX = None            # None = automatically choose the upper Y-axis value.
+
+# LIVE UPDATE: fetch new candles every 15 seconds, then redraw in the SAME terminal.
+# This is polling (near-live), not a trade-by-trade WebSocket feed.
+LIVE_UPDATE = True           # False = fetch data and draw the chart only once.
+REFRESH_SECONDS = 5         # Use at least ~10-15 seconds to avoid excessive requests.
 
 USE_CUSTOM_DATA = False     # True = use CUSTOM_POINTS without contacting Kraken.
 CUSTOM_POINTS = [
@@ -179,28 +185,87 @@ def make_chart(dates, values):
     return "\n".join(output)
 
 
+def build_screen():
+    """Fetch current data, then format the complete chart as one text string.
+
+    Keeping data retrieval separate from terminal output makes the script
+    easier to test, and lets us retain the last good chart if a request fails.
+    """
+    dates, values = get_data()  # Reuses your market_data and Config modules.
+    title = "Custom data" if USE_CUSTOM_DATA else f"Kraken | {SYMBOL} | {TIMEFRAME} | {PRICE_FIELD.upper()}"
+    fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+    return "\n".join([
+        title,
+        f"Last checked: {fetched_at}",
+        f"Candles: {len(values)} | Latest candle starts: {dates[-1]:%Y-%m-%d %H:%M} UTC",
+        f"First: {values[0]:,.2f} | Latest: {values[-1]:,.2f}",
+        "",
+        make_chart(dates, values),
+    ])
+
+
+def clear_terminal():
+    """Erase the previous graph before printing the replacement.
+
+    On Windows, 'cls' clears the separate console; the ANSI escape sequence
+    does the equivalent on terminals that support it on other systems.
+    """
+    if os.name == "nt":
+        os.system("cls")
+    else:
+        print("\033[2J\033[H", end="")
+
+
 def main():
-    """Load the data and print the chart in its own terminal window."""
+    """Keep the graph running until Ctrl+C, or draw once if LIVE_UPDATE=False."""
     if os.name == "nt":
         os.system("chcp 65001 >nul")  # Enable Unicode line characters.
         try:
             sys.stdout.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
-        os.system(f"mode con: cols={max(100, MAX_GRAPH_WIDTH + 18)} lines={max(35, GRAPH_HEIGHT + 12)} >nul")
+        os.system(f"mode con: cols={max(100, MAX_GRAPH_WIDTH + 18)} lines={max(35, GRAPH_HEIGHT + 13)} >nul")
+
+    if REFRESH_SECONDS < 5:
+        raise ValueError("REFRESH_SECONDS must be at least 5 to avoid overly frequent requests.")
+
+    # Editing a fixed list of CUSTOM_POINTS does not automatically update it.
+    # Only Kraken data can refresh dynamically in this script.
+    refreshing = LIVE_UPDATE and not USE_CUSTOM_DATA
+    last_screen = None  # Retain the most recent successful chart if Kraken fails.
 
     try:
-        dates, values = get_data()
-        title = "Custom data" if USE_CUSTOM_DATA else f"Kraken | {SYMBOL} | {TIMEFRAME} | {PRICE_FIELD.upper()}"
-        print(f"\n{title}")
-        print(f"UTC dates: {dates[0]:%Y-%m-%d %H:%M} to {dates[-1]:%Y-%m-%d %H:%M}")
-        print(f"Points: {len(values)} | First: {values[0]:,.2f} | Last: {values[-1]:,.2f}\n")
-        print(make_chart(dates, values))
-    except Exception as error:
-        print(f"\nCould not draw chart: {error}")
+        while True:
+            try:
+                last_screen = build_screen()  # 1. Fetch -> clean -> draw.
+                message = ""
+            except Exception as error:
+                # Connection problems should not close a live graph; retry.
+                message = f"\nUpdate failed: {error}"
+
+            clear_terminal()  # 2. Erase the old graph in the SAME window.
+            if last_screen is not None:
+                print(last_screen)  # 3. Print the new chart (or the last good one).
+            else:
+                print("Waiting for valid market data...")
+            if message:
+                print(message)
+
+            if not refreshing:
+                break  # One-time graph mode.
+
+            print(f"\nRefreshing every {REFRESH_SECONDS} seconds. Press Ctrl+C to stop.")
+            time.sleep(REFRESH_SECONDS)  # 4. Pause, then loop to the next fetch.
+
+    except KeyboardInterrupt:
+        print("\nLive updates stopped.")
     finally:
         if os.name == "nt":
-            input("\nPress Enter to close this chart window...")
+            try:
+                input("\nPress Enter to close this chart window...")
+            except (EOFError, KeyboardInterrupt):
+                pass
 
 
 if __name__ == "__main__":
