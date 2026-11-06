@@ -12,7 +12,7 @@ def validate_number(value, allow_zero=False):
 def require_number(x,y):
     a,_ = validate_number(x,y)
     if not a:
-        raise ValueError(validate_number(x,y))
+        raise ValueError(*validate_number(x,y))
 
 def is_number(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)

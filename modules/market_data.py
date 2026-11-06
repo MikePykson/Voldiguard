@@ -1,11 +1,11 @@
 # Keep note this will also be used as a learning script with notes attached to everything
 # So that I may better understand ccxt
-from .calculation import validate_number
+from calculation import validate_number
+from config import Config
 import pandas as pd
 from datetime import datetime
 import ccxt
 from pathlib import Path
-from .config import Config
 
 filename = False
 
@@ -82,6 +82,7 @@ def file_convert(data, output_name=None):
 
 if __name__ == "__main__":
     try:
+
         ohlcv = ohlcv_data("BTC/USD", "1h", 30)
         Config(file_convert(ohlcv))
     except MarketError as error:
