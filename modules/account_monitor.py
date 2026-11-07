@@ -1,8 +1,14 @@
 import asyncio
 import ccxt.async_support as ccxt
 import modules.trade as trade
+import modules.calculation as calc
 
-def check_exit(position, price):
+def check_exit(position, price,account):
+    value,_ = calc.validate_number(price)
+    if not value:
+        print(_)
+        return None
+
     stop_loss = position["stop_loss"]
     take_profit = position["take_profit"]
     position_type = position["type"]
@@ -18,28 +24,33 @@ def check_exit(position, price):
         if take_profit is not None and price <= take_profit:
             return "take_profit"
     else:
-        raise ValueError(f"Unknown position type: {position_type}")
+        print(f"Unknown position type {position_type}: Adding position to flagged")
+        account.flagged.update(position)
+        return None
 
     return None
 
+
 async def account_check(account, stop_event):
-    if not isinstance(account,trade.Account):
-        raise trade.TradeError("smth smth")
     exchange = ccxt.kraken({
         "enableRateLimit": True
     })
 
     try:
         while not stop_event.is_set():
-            ticker = await exchange.fetch_ticker(account.coin)
-            price = ticker["last"]
+            try:
+                ticker = await exchange.fetch_ticker(account.coin)
+                price = ticker["last"]
+            except ccxt.NetworkError:
+                print("Skipping tick: Invalid fetch")
+                continue
 
-            positions = account.positions
+            positions = dict(account.positions.items())
 
-            for a in positions:
-                c = check_exit(positions[a],price)
-                if c is not None:
-                    print(c)
+            for trade_id in positions:
+                reason = check_exit(positions[trade_id], price,account)
+                if reason is not None:
+                    account.exit(trade_id)
 
             await asyncio.sleep(1)
     finally:
@@ -47,4 +58,6 @@ async def account_check(account, stop_event):
 
 
 def run_monitor(account, stop_event):
+    if not isinstance(account, trade.Account):
+        raise trade.TradeError(f"Account was not of type class Account")
     asyncio.run(account_check(account, stop_event))

@@ -23,6 +23,7 @@ class Account:
         self.coin = coin
         self.positions = {}
         self.cash = cash
+        self.flagged = {}
 
     def _open_position(self, amount, side, stop_loss=None, take_profit=None):
         valid, _ = calculation.validate_number(amount)
