@@ -1,5 +1,5 @@
 import threading
-from modules.market_monitor import run_monitor
+from modules.account_monitor import run_monitor
 
 class Account:
     def __init__(self):
