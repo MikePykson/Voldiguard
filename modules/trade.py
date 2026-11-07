@@ -53,7 +53,8 @@ class Account:
             return
 
         position = {
-            timestamp: {
+            hash((timestamp,len(self.positions)+1)): {
+                "timestamp": timestamp,
                 "amount": amount,
                 "type": side,
                 "entry_price": current,
@@ -96,6 +97,7 @@ if __name__ == "__main__":
     account = Account(80000,"BTC/USD")
     print(account.cash)
     position_a = account.sell(1)
+    print(len(account.positions))
 
     if input():
         account.exit(position_a)

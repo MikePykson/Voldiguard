@@ -45,7 +45,7 @@ class Config:
 
     def validate(self):
 
-        # ----- Check the columns have the correct names ----- ##
+        ## ----- Check the columns have the correct names ----- ##
         missing_columns = []
 
         for title in self.file:
@@ -58,12 +58,12 @@ class Config:
         if missing_columns:
             raise ConfigError(missing_columns)
 
-        # ----- Check for no missing information ----- ##
+        ## ----- Check for no missing information ----- ##
         missing = list(zip(*np.where(pd.isnull(self.file))))
         for i in missing:
             self.errors.append({"index": i[0],"error": f"Missing info at column: {self.file.columns[i[1]]}"})
 
-        # ----- Check individual data ----- ##
+        ## ----- Check individual data ----- ##
         invalid_rows = {error["index"] for error in self.errors}
         last_good_timestamp = None
 
