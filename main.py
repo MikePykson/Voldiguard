@@ -1,21 +1,10 @@
 import threading
 from modules.account_monitor import run_monitor
-
-class Account:
-    def __init__(self):
-        self.coin = "BTC/USD"
-        self.positions = [
-            {
-                "2026-11-06T00:35:35Z": {
-                    "amount": 0.01,
-                    "type": "buy"
-                }
-            }
-        ]
-
+from modules.trade import Account
 
 if __name__ == "__main__":
-    account = Account()
+    account = Account(80000,"BTC/USD")
+    account.buy(0.1)
 
     stop_event = threading.Event()
 
@@ -28,8 +17,9 @@ if __name__ == "__main__":
     monitor.start()
 
     try:
-        # Rest of the code
-        pass
+        while True:
+            if input():
+                break
     finally:
         stop_event.set()
         monitor.join()

@@ -1,7 +1,30 @@
 import asyncio
 import ccxt.async_support as ccxt
+import modules.trade as trade
+
+def check_exit(position, price):
+    stop_loss = position["stop_loss"]
+    take_profit = position["take_profit"]
+    position_type = position["type"]
+
+    if position_type == "buy":
+        if stop_loss is not None and price <= stop_loss:
+            return "stop_loss"
+        if take_profit is not None and price >= take_profit:
+            return "take_profit"
+    elif position_type == "sell":
+        if stop_loss is not None and price >= stop_loss:
+            return "stop_loss"
+        if take_profit is not None and price <= take_profit:
+            return "take_profit"
+    else:
+        raise ValueError(f"Unknown position type: {position_type}")
+
+    return None
 
 async def account_check(account, stop_event):
+    if not isinstance(account,trade.Account):
+        raise trade.TradeError("smth smth")
     exchange = ccxt.kraken({
         "enableRateLimit": True
     })
@@ -11,26 +34,14 @@ async def account_check(account, stop_event):
             ticker = await exchange.fetch_ticker(account.coin)
             price = ticker["last"]
 
-            if price is not None:
-                print(f"Market price: ${price}")
+            positions = account.positions
 
-                for position in account.positions:
-                    for timestamp, data in position.items():
-                        stop_loss = data["stop_loss"]
-                        value = data["amount"] * price
-                        type = data["type"]
+            for a in positions:
+                c = check_exit(positions[a],price)
+                if c is not None:
+                    print(c)
 
-                        if stop_loss is not None:
-                            if type == "sell":
-                                if value <= stop_loss:
-                                    account.exit(timestamp)
-                            if type == "buy":
-                                if value >= stop_loss:
-                                    account.exit(timestamp)
-
-
-            await asyncio.sleep(2)
-
+            await asyncio.sleep(1)
     finally:
         await exchange.close()
 

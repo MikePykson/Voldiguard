@@ -1,11 +1,8 @@
 import ccxt
-import calculation
+import modules.calculation as calculation
 import datetime as dt
-import config
+import modules.config as config
 import itertools
-import account_monitor
-import asyncio
-import market_data
 import threading
 
 broker = ccxt.kraken()
@@ -84,6 +81,7 @@ class Account:
 
     def shutdown(self):
         pass
+
 
 def current_market_value(coin):
     ticker = broker.fetch_ticker("BTC/USD")
