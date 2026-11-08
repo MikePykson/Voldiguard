@@ -1,6 +1,6 @@
 import asyncio
 import ccxt.async_support as ccxt
-import modules.calculation as calc
+import modules.validation as calc
 
 def check_exit(position, price):
     stop_loss = position["stop_loss"]

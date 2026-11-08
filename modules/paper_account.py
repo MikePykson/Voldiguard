@@ -1,10 +1,8 @@
-from modules import calculation,config
-import ccxt
+from modules import validation as calculation, settings as config
+from modules.exchange import exchange as broker
 import datetime as dt
 import itertools
 import threading
-
-broker = ccxt.kraken()
 
 class TradeError(Exception):
     pass
@@ -67,11 +65,13 @@ class Account:
             }
             self.cash -= cost
 
-        print(f"Position opened at: {timestamp}\n"
-              f"Price: {price}\n"
-              f"Amount: {amount}\n"
-              f"Stop Loss: {stop_loss}\n"
-              f"Take Profit: {take_profit}")
+            print("----------------------------------")
+            print(f"Position opened at: {timestamp}\n"
+                  f"Price: {price}\n"
+                  f"Amount: {amount}\n"
+                  f"Stop Loss: {stop_loss}\n"
+                  f"Take Profit: {take_profit}")
+            print("----------------------------------")
         return trade_id
 
     def buy_cash(self, cash=0.0,stop_loss=None,take_profit=None):
@@ -112,4 +112,10 @@ def current_market_value(coin):
     return broker.fetch_ticker(coin)["last"]
 
 if __name__ == "__main__":
-    account = Account(80000,"BTC/USD")
+    print("----------------------------------")
+    print(f"Position opened at: {1}\n"
+          f"Price: {2}\n"
+          f"Amount: {3}\n"
+          f"Stop Loss: {4}\n"
+          f"Take Profit: {5}")
+    print("----------------------------------")
