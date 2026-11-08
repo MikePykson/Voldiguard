@@ -4,20 +4,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-RAW_DATA = BASE_DIR / "raw_data"
-CLEAN_DATA = BASE_DIR / "clean_data"
-
-TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
-PRICE_COLS = ["open", "high", "low", "close"]
-SCHEMA = [
-    "timestamp",
-    "open",
-    "high",
-    "low",
-    "close",
-    "volume",
-]
+from modules.settings import RAW_DATA, CLEAN_DATA, TIME_FORMAT, PRICE_COLS, SCHEMA
 
 class ConfigError(Exception):
     def __init__(self, problems):
