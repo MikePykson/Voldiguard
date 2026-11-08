@@ -1,0 +1,9 @@
+# Python environments and generated artifacts
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Machine-specific IDE configuration
+.idea/

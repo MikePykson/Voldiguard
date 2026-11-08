@@ -1,22 +1,16 @@
 # Keep note this will also be used as a learning script with notes attached to everything
 # So that I may better understand ccxt
-from modules.calculation import validate_number
-from modules.config import Config
+from modules.validation import validate_number
+from modules.data_validation import Config
 import pandas as pd
 from datetime import datetime
-import ccxt
+from modules.exchange import exchange
+from modules.settings import RAW_DATA, CLEAN_DATA
 from pathlib import Path
 
 filename = False
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-CLEAN_DATA = BASE_DIR / "clean_data"
-RAW_DATA = BASE_DIR / "raw_data"
-
 # Exchange is the broker so kraken,alpaca ect
-exchange = ccxt.kraken()
-exchange.load_markets()
-
 VALID_SYMBOLS = exchange.symbols
 VALID_TIMEFRAMES = [i for i in exchange.timeframes]
 

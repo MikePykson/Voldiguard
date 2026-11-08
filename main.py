@@ -1,11 +1,11 @@
 import datetime as dt
 import threading
 import ccxt
-from modules.account_monitor import run_monitor
-from modules.config import TIME_FORMAT
-from modules.trade import Account
+from modules.stop_monitor import run_monitor
+from modules.settings import TIME_FORMAT
+from modules.paper_account import Account
 from modules.market_data import closed_candles
-import strategys._01
+import modules.strategies as strategys
 
 COIN = "BTC/USD"
 TIMEFRAME = "1m"

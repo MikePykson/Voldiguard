@@ -1,10 +1,8 @@
-from modules import calculation,config
-import ccxt
+from modules import validation as calculation, settings as config
+from modules.exchange import exchange as broker
 import datetime as dt
 import itertools
 import threading
-
-broker = ccxt.kraken()
 
 class TradeError(Exception):
     pass
