@@ -1,7 +1,6 @@
+from modules import calculation,config
 import ccxt
-import modules.calculation as calculation
 import datetime as dt
-import modules.config as config
 import itertools
 import threading
 
@@ -23,42 +22,72 @@ class Account:
         self.coin = coin
         self.positions = {}
         self.cash = cash
-        self.flagged = {}
 
-    def _open_position(self, amount, side, stop_loss=None, take_profit=None):
-        valid, _ = calculation.validate_number(amount)
+    def _open_position(self, amount, side, stop_loss=None, take_profit=None,price=None):
+        valid, error = calculation.validate_number(amount)
         if not valid:
-            print(f"Invalid amount: {amount}")
+            print(f"Invalid amount: {amount}: {error}")
             return None
+
+        if price is None:
+            price = current_market_value(self.coin)
 
         for name, value in {"Stop loss": stop_loss, "Take profit": take_profit}.items():
             if value is not None:
-                valid, _ = calculation.validate_number(value)
+                valid, error = calculation.validate_number(value)
                 if not valid:
-                    print(f"Invalid {name}: {value}")
+                    print(f"Invalid {name}: {value}: {error}")
                     return None
 
-        current = current_market_value(self.coin)
         timestamp = dt.datetime.now(dt.timezone.utc).strftime(config.TIME_FORMAT)
-        cost = amount * current
+        cost = amount * price
 
         with self._lock:
             if cost > self.cash:
                 print(f"Insufficient cash: {cost} > {self.cash}")
                 return None
 
+            if stop_loss is not None:
+                if stop_loss >= price:
+                    print(f"Stop loss: {stop_loss} Was higher than current price: {price}")
+                    return None
+            if take_profit is not None:
+                if take_profit <= price:
+                    print(f"Take profit: {take_profit} Was lower than current price: {price}")
+                    return None
+
             trade_id = next(self._ids)
             self.positions[trade_id] = {
                 "timestamp": timestamp,
                 "amount": amount,
                 "type": side,
-                "entry_price": current,
+                "entry_price": price,
                 "stop_loss": stop_loss,
                 "take_profit": take_profit,
             }
             self.cash -= cost
 
+        print(f"Position opened at: {timestamp}\n"
+              f"Price: {price}\n"
+              f"Amount: {amount}\n"
+              f"Stop Loss: {stop_loss}\n"
+              f"Take Profit: {take_profit}")
         return trade_id
+
+    def buy_cash(self, cash=0.0,stop_loss=None,take_profit=None):
+        value,error = calculation.validate_number(cash)
+        if not value:
+            print(error)
+            return None
+
+        if cash <= self.cash:
+            price = current_market_value(self.coin)
+            amount = float(broker.amount_to_precision(self.coin, cash/price))
+
+            return self._open_position(amount,"buy",stop_loss,take_profit,price)
+        else:
+            print(f"Cash trade: {cash} Was more than holding cash: {self.cash}")
+            return None
 
     def buy(self, amount=0.0, stop_loss=None, take_profit=None):
         return self._open_position(amount, "buy", stop_loss, take_profit)
@@ -68,21 +97,19 @@ class Account:
             price = current_market_value(self.coin)
 
         with self._lock:
-            try:
-                data = self.positions.pop(trade_id)
-            except IndexError:
-                print(f"Position not found: {trade_id}")
+            data = self.positions.pop(trade_id,None)
+            if data is None:
                 return False
 
             self.cash += data["amount"] * price
             return True
 
     def shutdown(self):
-        self.exit(position for position in self.positions)
+        for trade_id in list(self.positions):
+            self.exit(trade_id)
 
 def current_market_value(coin):
-    ticker = broker.fetch_ticker("BTC/USD")
-    return ticker["last"]
+    return broker.fetch_ticker(coin)["last"]
 
 if __name__ == "__main__":
     account = Account(80000,"BTC/USD")

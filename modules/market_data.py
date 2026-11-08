@@ -1,7 +1,7 @@
 # Keep note this will also be used as a learning script with notes attached to everything
 # So that I may better understand ccxt
-from calculation import validate_number
-from config import Config
+from modules.calculation import validate_number
+from modules.config import Config
 import pandas as pd
 from datetime import datetime
 import ccxt
@@ -55,6 +55,9 @@ def ohlcv_data(coin,timeframe,limit,since=None):
 
     return exchange.fetch_ohlcv(coin,timeframe,limit=limit,since=since)
 
+def closed_candles(coin, timeframe, limit):
+    return ohlcv_data(coin,timeframe,limit+1)[:-1]
+
 def file_convert(data, output_name=None):
     # Optional filename avoids overwriting another feature's raw CSV.
     file = {"timestamp":[],"open":[],"high":[],"low":[],"close":[],"volume":[]}
@@ -82,8 +85,7 @@ def file_convert(data, output_name=None):
 
 if __name__ == "__main__":
     try:
-
-        ohlcv = ohlcv_data("BTC/USD", "1h", 30)
-        Config(file_convert(ohlcv))
+        ohlcv = closed_candles("BTC/USD","1m",15)
+        file_convert(ohlcv,"closed_candle_date")
     except MarketError as error:
         print(error)
