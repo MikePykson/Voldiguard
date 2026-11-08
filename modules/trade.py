@@ -63,9 +63,6 @@ class Account:
     def buy(self, amount=0.0, stop_loss=None, take_profit=None):
         return self._open_position(amount, "buy", stop_loss, take_profit)
 
-    def sell(self, amount=0.0, stop_loss=None, take_profit=None):
-        return self._open_position(amount, "sell", stop_loss, take_profit)
-
     def exit(self, trade_id, price=None):
         if price is None:
             price = current_market_value(self.coin)
@@ -81,8 +78,7 @@ class Account:
             return True
 
     def shutdown(self):
-        pass
-
+        self.exit(position for position in self.positions)
 
 def current_market_value(coin):
     ticker = broker.fetch_ticker("BTC/USD")
@@ -90,5 +86,3 @@ def current_market_value(coin):
 
 if __name__ == "__main__":
     account = Account(80000,"BTC/USD")
-    position_a = account.sell(1)
-    account.exit(position_a)

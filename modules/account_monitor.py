@@ -1,14 +1,8 @@
 import asyncio
 import ccxt.async_support as ccxt
-import modules.trade as trade
 import modules.calculation as calc
 
-def check_exit(position, price,account):
-    value,_ = calc.validate_number(price)
-    if not value:
-        print(_)
-        return None
-
+def check_exit(position, price):
     stop_loss = position["stop_loss"]
     take_profit = position["take_profit"]
     position_type = position["type"]
@@ -18,46 +12,48 @@ def check_exit(position, price,account):
             return "stop_loss"
         if take_profit is not None and price >= take_profit:
             return "take_profit"
-    elif position_type == "sell":
-        if stop_loss is not None and price >= stop_loss:
-            return "stop_loss"
-        if take_profit is not None and price <= take_profit:
-            return "take_profit"
-    else:
-        print(f"Unknown position type {position_type}: Adding position to flagged")
-        account.flagged.update(position)
-        return None
 
+    else:
+        raise ValueError(f"Unknown position type: {position_type}")
     return None
 
+def check_positions(account, price):
+    value,number_reason = calc.validate_number(price)
+    if not value:
+        print(number_reason)
+        return
 
-async def account_check(account, stop_event):
-    exchange = ccxt.kraken({
-        "enableRateLimit": True
-    })
+    for trade_id, data in list(account.positions.items()):
+        try:
+            reason = check_exit(data, price)
+        except ValueError as error:
+            print(f"Skipping position {trade_id}: {error}")
+            continue
+        except KeyError as error:
+            print(f"Missing key {error}")
+            continue
+
+        if reason:
+            if account.exit(trade_id, price):
+                print(f"Closed {trade_id} at {price} ({reason})")
+
+async def account_check(account, stop_event,interval=1):
+    exchange = ccxt.kraken({"enableRateLimit": True})
 
     try:
         while not stop_event.is_set():
             try:
                 ticker = await exchange.fetch_ticker(account.coin)
                 price = ticker["last"]
-            except ccxt.NetworkError:
-                print("Skipping tick: Invalid fetch")
-                continue
 
-            positions = dict(account.positions.items())
+            except ccxt.NetworkError as error:
+                print(f"Fetch failed: {error}")
+            else:
+                check_positions(account, price)
 
-            for trade_id in positions:
-                reason = check_exit(positions[trade_id], price,account)
-                if reason is not None:
-                    account.exit(trade_id)
-
-            await asyncio.sleep(1)
+            await asyncio.to_thread(stop_event.wait,interval)
     finally:
         await exchange.close()
 
-
 def run_monitor(account, stop_event):
-    if not isinstance(account, trade.Account):
-        raise trade.TradeError(f"Account was not of type class Account")
     asyncio.run(account_check(account, stop_event))
