@@ -24,14 +24,15 @@ def sell(original_cost, price, quantity, fee_rate):
     percent_return = (profit / original_cost) * 100
     return profit, percent_return
 
-def portfolio_value(cash, positions):
+def portfolio_value(cash, positions,current_market_price):
     require_number(cash, "cash")
-    if not isinstance(positions, list):
+    if not isinstance(positions, (list,dict)):
         raise TypeError("positions must be a list")
 
     total = cash
-    for position in positions:
-        total += position_value(position["price"], position["quantity"])
+    for trade_id in positions:
+        position = positions[trade_id]
+        total += position_value(current_market_price, position["amount"])
     return total
 
 def profit_loss(starting_cash, cash, positions):

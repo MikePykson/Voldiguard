@@ -6,18 +6,32 @@ from modules.settings import TIME_FORMAT
 from modules.paper_account import Account
 from modules.market_data import closed_candles
 import modules.strategies as strategys
+from modules.money import portfolio_value
+from modules.paper_account import current_market_value
 
 COIN = "BTC/USD"
 TIMEFRAME = "1m"
 TRADE_CASH = 70000
 POLL_SECONDS = 10
 
-def end_task():
+def manual_input():
     while True:
         i = input().strip().lower()
         if i in ("end", "stop", "exit"):
             stop_event.set()
             break
+        elif i == "portfolio":
+            print(f"Current Cash: {round(account.cash,2)}\n"
+                  f"Current portfolio Value: {round(
+                      portfolio_value(account.cash,account.positions,current_market_value(account.coin)),2
+                  )}\n"
+                  "Open positions:")
+            for key, position in account.positions.items():
+                print("----------------------------------")
+                print(f"Position: {key}")
+                for name, value in position.items():
+                    print(f"  {name}: {value}")
+                print("----------------------------------")
 
 def candle_time(candle):
     # ccxt timestamps are milliseconds since epoch, UTC
@@ -32,7 +46,7 @@ if __name__ == "__main__":
 
     stop_event = threading.Event()
     monitor = threading.Thread(target=run_monitor, args=(account, stop_event), daemon=True)
-    input_monitor = threading.Thread(target=end_task, daemon=True)
+    input_monitor = threading.Thread(target=manual_input, daemon=True)
     input_monitor.start()
     monitor.start()
 
@@ -52,10 +66,10 @@ if __name__ == "__main__":
                     last_seen = newest[0]
                     print(f"New candle {candle_time(newest)} close {newest[4]}")
 
-                    if len(account.positions) == 0:
+                    if len(account.positions) <= 5:
                         signal = strategys._01.breakout_signal(candles)
                         if signal:
-                            trade_id = account.buy_cash(TRADE_CASH, signal["stop_loss"], signal["take_profit"])
+                            trade_id = account.buy_cash(account.cash*0.2, signal["stop_loss"], signal["take_profit"])
                             if trade_id is not None:
                                 print(f"Opened trade {trade_id}: {signal}")
 

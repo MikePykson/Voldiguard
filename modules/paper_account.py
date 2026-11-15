@@ -67,10 +67,10 @@ class Account:
 
             print("----------------------------------")
             print(f"Position opened at: {timestamp}\n"
-                  f"Price: {price}\n"
-                  f"Amount: {amount}\n"
-                  f"Stop Loss: {stop_loss}\n"
-                  f"Take Profit: {take_profit}")
+                  f"Price: {round(price,2)}\n"
+                  f"Amount: {round(amount,2)}\n"
+                  f"Stop Loss: {round(stop_loss,2)}\n"
+                  f"Take Profit: {round(take_profit,2)}")
             print("----------------------------------")
         return trade_id
 
