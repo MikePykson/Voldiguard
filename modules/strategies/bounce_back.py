@@ -5,7 +5,7 @@ WICK_RATIO = 0.2     # body must be smaller than the lower wick * this
 FEE = 0.001          # round-trip fee as a fraction of price (adjust for your exchange)
 
 def bounce_back(candles):
-    candle = candles[-1]    
+    candle = candles[-1]
     open_ = candle[1]
     low = candle[3]
     close = candle[4]

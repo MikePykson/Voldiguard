@@ -17,7 +17,7 @@ POLL_SECONDS = 10
 def manual_input():
     while True:
         i = input().strip().lower()
-        if i in ("end", "stop", "exit"):
+        if i in ("end", "stop", "exit", "close", "return", "cancel"):
             stop_event.set()
             break
         elif i == "portfolio":
