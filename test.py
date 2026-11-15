@@ -66,8 +66,12 @@ if __name__ == "__main__":
                     last_seen = newest[0]
                     print(f"New candle {candle_time(newest)} close {newest[4]}")
 
-                    if len(account.positions) <= 5:
+                    if len(account.positions) < 5:
                         signal = strategies.bounce_back(candles)
+                        if signal:
+                            trade_id = account.buy_cash(account.cash * 0.2, signal["stop_loss"], signal["take_profit"])
+                            if trade_id is not None:
+                                print(f"Opened trade {trade_id}: {signal}")
 
             stop_event.wait(POLL_SECONDS)
     except KeyboardInterrupt:
