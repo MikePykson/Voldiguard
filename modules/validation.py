@@ -14,10 +14,21 @@ def validate_number(value, allow_zero=False):
     return True, value
 
 def require_number(x,y=False):
-    a,_ = validate_number(x,y)
-    if not a:
-        raise ValueError(f"{x}, {_}")
-    return _
+    if isinstance(x,list):
+        nums = []
+        for number in x:
+            a,_ = validate_number(number,y)
+            if not a:
+                raise ValueError(f"{number}, {_}")
+            else:
+                nums.append(number)
+
+        return nums
+    else:
+        a, _ = validate_number(x, y)
+        if not a:
+            raise ValueError(f"{x}, {_}")
+        return _
 
 def is_number(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)

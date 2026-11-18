@@ -37,5 +37,13 @@ def profit_loss(starting_cash, cash, positions,current_market_price):
     require_number(starting_cash)
     return portfolio_value(cash, positions,current_market_price) - starting_cash
 
+def gross_profit(price,entry_price,amount):
+    require_number([price,entry_price,amount])
+    return (price - entry_price) * amount
+
+def net_profit(gross,entry_fee=0,exit_fee=0):
+    require_number([entry_fee,exit_fee])
+    return gross - entry_fee - exit_fee
+
 if __name__ == "__main__":
     print(cost_trade(100, 2, 0))

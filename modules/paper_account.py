@@ -11,7 +11,7 @@ class TradeError(Exception):
 class Account:
     def __init__(self,cash,coin):
         broker.load_markets()
-        calculation.require_number(cash,False)
+        self.cash = calculation.require_number(cash, False)
 
         if coin not in broker.symbols:
             raise TradeError(f"Invalid coin {coin}")
@@ -20,22 +20,38 @@ class Account:
         self._lock = threading.Lock()
         self.coin = coin
         self.positions = {}
-        self.cash = cash
+        self.trade_history = {}
 
         market = broker.market(self.coin)
+        if market.get("percentage") is not True:
+            raise TradeError("Percentage-based fees unavailable")
+        if market.get("maker") is None or market.get("taker") is None:
+            raise TradeError("Trading fee rates unavailable")
+
         self.maker_fee = market["maker"]
         self.taker_fee = market["taker"]
 
+        self.minimum_amount = market["limits"]["amount"]["min"]
+        self.minimum_cost = market["limits"]["cost"]["min"]
+
     def _open_position(self, amount, side, stop_loss=None, take_profit=None,price=None):
+        amount = float(broker.amount_to_precision(self.coin, amount))
         valid, error = calculation.validate_number(amount)
         if not valid:
-            print(f"Invalid amount: {amount}: {error}")
+            print(f"Invalid amount after precision adjustment: {error}")
+            return None
+
+        if self.minimum_amount is not None and amount < self.minimum_amount:
+            print(f"Amount below minimum: {self.minimum_amount}")
             return None
 
         if price is None:
             price = current_market_value(self.coin)
-            if price is None:
-                return None
+
+        valid, error = calculation.validate_number(price)
+        if not valid:
+            print(f"Invalid entry price: {error}")
+            return None
 
         for name, value in {"Stop loss": stop_loss, "Take profit": take_profit}.items():
             if value is not None:
@@ -51,6 +67,13 @@ class Account:
             if cost > self.cash:
                 print(f"Insufficient cash: {cost} > {self.cash}")
                 return None
+
+            if self.minimum_cost is not None and cost < self.minimum_cost:
+                print(f"Cost below minimum: {self.minimum_cost}")
+                return None
+
+            if side != "buy":
+                raise TradeError(f"Unsupported position side: {side}")
 
             if stop_loss is not None:
                 if stop_loss >= price:
@@ -98,26 +121,22 @@ class Account:
         if not valid:
             print(f"Invalid cash amount: {error}")
             return None
-
-        if cash > self.cash:
+        elif cash > self.cash:
             print(f"Insufficient cash: {cash} > {self.cash}")
             return None
 
         price = current_market_value(self.coin)
-        if price is None:
+        valid, error = calculation.validate_number(price)
+
+        if not valid:
+            print(f"Invalid market price: {error}")
             return None
 
         fee_multiplier = 1 + self.taker_fee
 
         amount = cash / (price * fee_multiplier)
 
-        amount = float(
-            broker.amount_to_precision(self.coin, amount)
-        )
-
-        return self._open_position(
-            amount, "buy", stop_loss, take_profit, price
-        )
+        return self._open_position(amount, "buy", stop_loss, take_profit, price)
 
     def buy(self, amount=0.0, stop_loss=None, take_profit=None):
         return self._open_position(amount, "buy", stop_loss, take_profit)
@@ -128,7 +147,9 @@ class Account:
             if price is None:
                 return False
 
-        if not isinstance(price, (int, float)) or not (0 < price < float("inf")):
+        valid, error = calculation.validate_number(price)
+        if not valid:
+            print(f"Invalid exit price: {error}")
             return False
 
         with self._lock:
@@ -136,12 +157,35 @@ class Account:
             if data is None:
                 return False
 
-            proceeds = data["amount"] * price
-            fee = self.trading_fee_rate(data["amount"], price)
+            amount = data["amount"]
+            proceeds = amount * price
 
-            self.cash += proceeds - fee["cost"]
+            exit_fee = self.trading_fee_rate(amount, price)
+            entry_fee = data["fee"]["cost"]
 
+            gross_profit = money.gross_profit(
+                price, data["entry_price"], amount
+            )
+
+            net_profit = money.net_profit(
+                gross_profit, entry_fee, exit_fee["cost"]
+            )
+
+            completed_trade = {
+                **data,
+                "exit_timestamp": dt.datetime.now(
+                    dt.timezone.utc
+                ).strftime(config.TIME_FORMAT),
+                "exit_fee": exit_fee,
+                "exit_price": price,
+                "net_profit": net_profit,
+                "gross_profit": gross_profit
+            }
+
+            self.trade_history[trade_id] = completed_trade
+            self.cash += proceeds - exit_fee["cost"]
             del self.positions[trade_id]
+
             return True
 
     def shutdown(self):
@@ -185,7 +229,26 @@ def precise_price(coin, price):
 
 
 if __name__ == "__main__":
-    account = Account(20000,"BTC/USD")
-    account.buy(0.001)
-    print(round(0.0012,2))
-    print(broker.amount_to_precision("BTC/USD",0.0012))
+    account = Account(20000, "BTC/USD")
+
+    initial_cash = account.cash
+
+    # Use fixed prices for a reproducible test
+    trade_id = account._open_position(amount=0.001,side="buy",price=100000 )
+
+    assert trade_id is not None
+
+    assert trade_id in account.positions
+
+    account.exit(trade_id, price=110000)
+
+    assert trade_id not in account.positions
+    assert trade_id in account.trade_history
+
+    trade = account.trade_history[trade_id]
+
+    assert abs(
+        account.cash - (initial_cash + trade["net_profit"])
+    ) < 1e-6
+
+    print("Accounting test passed!")
