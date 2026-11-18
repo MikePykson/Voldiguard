@@ -8,10 +8,6 @@ import threading
 class TradeError(Exception):
     pass
 
-def precise(coin,amount):
-    new = calculation.require_number(broker.amount_to_precision(coin, amount))
-    return float(new)
-
 class Account:
     def __init__(self,cash,coin):
         broker.load_markets()
@@ -26,8 +22,9 @@ class Account:
         self.positions = {}
         self.cash = cash
 
-        self.maker_fee = broker["maker"]
-        self.taker_fee = broker["taker"]
+        market = broker.market(self.coin)
+        self.maker_fee = market["maker"]
+        self.taker_fee = market["taker"]
 
     def _open_position(self, amount, side, stop_loss=None, take_profit=None,price=None):
         valid, error = calculation.validate_number(amount)
@@ -64,60 +61,87 @@ class Account:
                     print(f"Take profit: {take_profit} Was lower than current price: {price}")
                     return None
 
+            ## Fee Section
+            fee = self.trading_fee_rate(amount,price)
+
+            total_cost = cost + fee["cost"]
+
+            if total_cost > self.cash:
+                print("Insufficient cash including fees")
+                return None
+
             trade_id = next(self._ids)
             self.positions[trade_id] = {
                 "timestamp": timestamp,
                 "amount": amount,
                 "type": side,
+                "fee": fee,
                 "entry_price": price,
                 "stop_loss": stop_loss,
                 "take_profit": take_profit,
             }
-            self.cash -= cost
+            self.cash -= total_cost
 
             print(f"----------------------------------\n"
                   f"Position opened at: {timestamp}\n"
-                  f"Price: {precise(self.coin,price)}\n"
-                  f"Amount: {precise(self.coin,amount)}\n"
-                  f"Stop Loss: {precise(self.coin,stop_loss) if stop_loss is not None else "N/A"}\n"
-                  f"Take Profit: {precise(self.coin,take_profit) if take_profit is not None else "N/A"}\n"
+                  f"Price: {precise_price(self.coin,price)}\n"
+                  f"Amount: {precise_amount(self.coin,amount)}\n"
+                  f"Stop Loss: {precise_price(self.coin,stop_loss) if stop_loss is not None else "N/A"}\n"
+                  f"Take Profit: {precise_price(self.coin,take_profit) if take_profit is not None else "N/A"}\n"
                   f"----------------------------------")
 
         return trade_id
 
-    def buy_cash(self, cash=0.0,stop_loss=None,take_profit=None):
-        value,error = calculation.validate_number(cash)
-        if not value:
-            print(error)
+    def buy_cash(self, cash=0.0, stop_loss=None, take_profit=None):
+        valid, error = calculation.validate_number(cash)
+
+        if not valid:
+            print(f"Invalid cash amount: {error}")
             return None
 
-        if cash <= self.cash:
-            price = current_market_value(self.coin)
-            if price is None:
-                return None
-            amount = float(broker.amount_to_precision(self.coin, cash/price))
-
-            return self._open_position(amount,"buy",stop_loss,take_profit,price)
-        else:
-            print(f"Cash trade: {cash} Was more than holding cash: {self.cash}")
+        if cash > self.cash:
+            print(f"Insufficient cash: {cash} > {self.cash}")
             return None
+
+        price = current_market_value(self.coin)
+        if price is None:
+            return None
+
+        fee_multiplier = 1 + self.taker_fee
+
+        amount = cash / (price * fee_multiplier)
+
+        amount = float(
+            broker.amount_to_precision(self.coin, amount)
+        )
+
+        return self._open_position(
+            amount, "buy", stop_loss, take_profit, price
+        )
 
     def buy(self, amount=0.0, stop_loss=None, take_profit=None):
         return self._open_position(amount, "buy", stop_loss, take_profit)
 
     def exit(self, trade_id, price=None):
         if price is None:
-            while True:
-                price = current_market_value(self.coin)
-                if price is not None:
-                    break
+            price = current_market_value(self.coin)
+            if price is None:
+                return False
+
+        if not isinstance(price, (int, float)) or not (0 < price < float("inf")):
+            return False
 
         with self._lock:
-            data = self.positions.pop(trade_id,None)
+            data = self.positions.get(trade_id)
             if data is None:
                 return False
 
-            self.cash += data["amount"] * price
+            proceeds = data["amount"] * price
+            fee = self.trading_fee_rate(data["amount"], price)
+
+            self.cash += proceeds - fee["cost"]
+
+            del self.positions[trade_id]
             return True
 
     def shutdown(self):
@@ -125,20 +149,23 @@ class Account:
             self.exit(trade_id)
 
     def trading_fee_rate(self, amount, price, order_type="taker"):
-        market = broker.market(self.coin)
+        if order_type == "maker":
+            rate = self.maker_fee
+        elif order_type == "taker":
+            rate = self.taker_fee
+        else:
+            raise ValueError(f"Invalid fee type: {order_type}")
 
-        if market.get("percentage") is not True:
-            raise ValueError("Market does not confirm percentage-based fees")
-
-        fee_rate = market.get(order_type)
-
-        if fee_rate is None:
+        if rate is None:
             raise ValueError("Fee rate unavailable")
 
-        trade_value = amount * price
-        fee = trade_value * fee_rate
+        return {
+            "cost": amount * price * rate,
+            "currency": broker.market(self.coin)["quote"],
+            "rate": rate,
+            "type": order_type
+        }
 
-        return fee
 
 def current_market_value(coin):
     try:
@@ -149,12 +176,16 @@ def current_market_value(coin):
     else:
         return tick
 
+
+def precise_amount(coin, amount):
+    return float(broker.amount_to_precision(coin, amount))
+
+def precise_price(coin, price):
+    return float(broker.price_to_precision(coin, price))
+
+
 if __name__ == "__main__":
     account = Account(20000,"BTC/USD")
     account.buy(0.001)
     print(round(0.0012,2))
     print(broker.amount_to_precision("BTC/USD",0.0012))
-    print(account.positions)
-
-    broker.calculate_fee(account.coin,)
-    print(money.trading_fee_rate(broker,account.symbol,))
