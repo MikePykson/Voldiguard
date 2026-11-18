@@ -1,3 +1,5 @@
 ccxt
 numpy
 pandas
+matplotlib
+mplfinance
