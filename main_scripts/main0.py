@@ -11,13 +11,13 @@ from modules.paper_account import current_market_value
 
 COIN = "BTC/USD"
 TIMEFRAME = "1m"
-TRADE_CASH = 2551.17
+TRADE_CASH = 2533.85
 POLL_SECONDS = 10
 
 def manual_input():
     while True:
         i = input().strip().lower()
-        if i in ("end", "stop", "exit", "close", "return", "cancel"):
+        if i in ("end", "stop", "exit"):
             stop_event.set()
             break
         elif i == "portfolio":
@@ -39,7 +39,7 @@ def candle_time(candle):
 
 if __name__ == "__main__":
     print(f"--------------------------------\n"
-          f"Bounce back strategy\n"
+          f"Bounce back and Breakout strategy\n"
           f"--------------------------------")
     account = Account(TRADE_CASH, COIN)
     starting_cash = account.cash
@@ -70,11 +70,19 @@ if __name__ == "__main__":
                     print(f"New candle {candle_time(newest)} close {newest[4]}")
 
                     if len(account.positions) < 5:
-                        signal = strategies.bounce_back(candles)
-                        if signal:
-                            trade_id = account.buy_cash(account.cash * 0.2, signal["stop_loss"], signal["take_profit"])
+                        signal_a = strategies.bounce_back(candles)
+                        signal_b = strategies.breakout_signal(candles)
+
+                        if signal_a:
+                            trade_id = account.buy_cash(account.cash*0.2, signal_a["stop_loss"], signal_a["take_profit"])
                             if trade_id is not None:
-                                print(f"Opened trade {trade_id}: {signal}")
+                                print(f"Opened trade {trade_id}: {signal_a}")
+
+                        if signal_b:
+                            trade_id = account.buy_cash(account.cash * 0.2, signal_b["stop_loss"], signal_b["take_profit"])
+                            if trade_id is not None:
+                                print(f"Opened trade {trade_id}: {signal_b}")
+
 
             stop_event.wait(POLL_SECONDS)
     except KeyboardInterrupt:
@@ -83,7 +91,6 @@ if __name__ == "__main__":
         pass
     finally:
         stop_event.set()
-        input_monitor.join()
         monitor.join()
         account.shutdown()
         print(f"Starting cash was: {starting_cash}")
