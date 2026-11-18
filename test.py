@@ -11,7 +11,7 @@ from modules.paper_account import current_market_value
 
 COIN = "BTC/USD"
 TIMEFRAME = "1m"
-TRADE_CASH = 70000
+TRADE_CASH = 2551.17
 POLL_SECONDS = 10
 
 def manual_input():
@@ -38,7 +38,10 @@ def candle_time(candle):
     return dt.datetime.fromtimestamp(candle[0] / 1000, tz=dt.timezone.utc).strftime(TIME_FORMAT)
 
 if __name__ == "__main__":
-    account = Account(80000, COIN)
+    print(f"--------------------------------\n"
+          f"Bounce back strategy\n"
+          f"--------------------------------")
+    account = Account(TRADE_CASH, COIN)
     starting_cash = account.cash
 
     # Only react to candles that close after startup

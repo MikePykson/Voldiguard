@@ -5,13 +5,13 @@ from modules.stop_monitor import run_monitor
 from modules.settings import TIME_FORMAT
 from modules.paper_account import Account
 from modules.market_data import closed_candles
-import modules.strategies as strategys
+import modules.strategies as strategies
 from modules.money import portfolio_value
 from modules.paper_account import current_market_value
 
 COIN = "BTC/USD"
 TIMEFRAME = "1m"
-TRADE_CASH = 70000
+TRADE_CASH = 2533.85
 POLL_SECONDS = 10
 
 def manual_input():
@@ -38,7 +38,10 @@ def candle_time(candle):
     return dt.datetime.fromtimestamp(candle[0] / 1000, tz=dt.timezone.utc).strftime(TIME_FORMAT)
 
 if __name__ == "__main__":
-    account = Account(80000, COIN)
+    print(f"--------------------------------\n"
+          f"Bounce back and Breakout strategy\n"
+          f"--------------------------------")
+    account = Account(TRADE_CASH, COIN)
     starting_cash = account.cash
 
     # Only react to candles that close after startup
@@ -67,11 +70,19 @@ if __name__ == "__main__":
                     print(f"New candle {candle_time(newest)} close {newest[4]}")
 
                     if len(account.positions) <= 5:
-                        signal = strategys._01.breakout_signal(candles)
-                        if signal:
-                            trade_id = account.buy_cash(account.cash*0.2, signal["stop_loss"], signal["take_profit"])
+                        signal_a = strategies.bounce_back(candles)
+                        signal_b = strategies.breakout_signal(candles)
+
+                        if signal_a:
+                            trade_id = account.buy_cash(account.cash*0.2, signal_a["stop_loss"], signal_a["take_profit"])
                             if trade_id is not None:
-                                print(f"Opened trade {trade_id}: {signal}")
+                                print(f"Opened trade {trade_id}: {signal_a}")
+
+                        if signal_b:
+                            trade_id = account.buy_cash(account.cash * 0.2, signal_b["stop_loss"], signal_b["take_profit"])
+                            if trade_id is not None:
+                                print(f"Opened trade {trade_id}: {signal_b}")
+
 
             stop_event.wait(POLL_SECONDS)
     except KeyboardInterrupt:
