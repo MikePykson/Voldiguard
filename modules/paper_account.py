@@ -189,8 +189,8 @@ class Account:
             return True
 
     def shutdown(self):
-        for trade_id in list(self.positions):
-            self.exit(trade_id)
+        for _trade_id in list(self.positions):
+            self.exit(_trade_id)
 
     def trading_fee_rate(self, amount, price, order_type="taker"):
         if order_type == "maker":
