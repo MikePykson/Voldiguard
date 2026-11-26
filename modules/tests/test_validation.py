@@ -1,5 +1,8 @@
 from modules.validation import *
 
+def test_require_number():
+    assert require_number(["1","2","3"]) == [1,2,3]
+
 assert require_number(["1", "2", "3"]) == [1, 2, 3]
 assert require_number(-1, False, True) == -1
 assert validate_number(None, True, True) == (False, "Not a number, type <class 'NoneType'>")
