@@ -1,7 +1,16 @@
 from modules.validation import *
+import pytest
 
 def test_require_number():
-    assert require_number(["1","2","3"]) == [1,2,3]
+    assert require_number([1, 2, 3]) == [1,2,3]
+
+def test_require_number_value_error():
+    with pytest.raises(ValueError):
+        require_number("-5", False, False)
+    with pytest.raises(ValueError):
+        require_number(0)
+    with pytest.raises(ValueError):
+        require_number([1, "yes", 3])
 
 assert require_number(["1", "2", "3"]) == [1, 2, 3]
 assert require_number(-1, False, True) == -1
@@ -14,24 +23,3 @@ assert require_number([1, "2", 3]) == [1, 2, 3]
 assert validate_number(float("nan")) == (False, 'Not a finite number')
 assert require_number(0, True) == 0
 assert require_number("0", True) == 0
-
-try:
-    require_number([1, "yes", 3])
-except ValueError:
-    pass  # Expected behaviour
-else:
-    raise AssertionError("Expected ValueError")
-
-try:
-    require_number("-5", False, False)
-except ValueError:
-    pass  # Expected behaviour
-else:
-    raise AssertionError("Expected ValueError")
-
-try:
-    require_number(0)
-except ValueError:
-    pass  # Expected behaviour
-else:
-    raise AssertionError("Expected ValueError")
