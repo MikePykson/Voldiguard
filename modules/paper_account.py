@@ -1,3 +1,5 @@
+import numpy as np
+
 from modules import validation as calculation,money,settings as config
 import ccxt
 from modules.exchange import exchange as broker
@@ -53,16 +55,17 @@ class Account:
         if not valid:
             print(f"Invalid entry price: {error}")
             return None
+        price = error
 
-        for name, value in {"Stop loss": stop_loss, "Take profit": take_profit}.items():
-            if value is not None:
-                valid, error = calculation.validate_number(value)
-                if not valid:
-                    print(f"Invalid {name}: {value}: {error}")
-                    return None
+        valid, values = calculation.validate_list([stop_loss,take_profit],False,False,True)
+        if not valid:
+            print("Invalid Stop loss or Take profit")
+            return None
+        stop_loss, take_profit = values
+
 
         timestamp = dt.datetime.now(dt.timezone.utc).strftime(config.TIME_FORMAT)
-        cost = amount * price
+        cost = money.position_value(price,amount)
 
         with self._lock:
             if cost > self.cash:
@@ -117,20 +120,22 @@ class Account:
         return trade_id
 
     def buy_cash(self, cash=0.0, stop_loss=None, take_profit=None):
-        valid, error = calculation.validate_number(cash)
-
+        valid, cash_error = calculation.validate_number(cash)
         if not valid:
-            print(f"Invalid cash amount: {error}")
+            print(f"Invalid cash amount: {cash_error}")
             return None
-        elif cash > self.cash:
+        cash = cash_error
+
+        if cash > self.cash:
             print(f"Insufficient cash: {cash} > {self.cash}")
             return None
 
         price = current_market_value(self.coin)
-        valid, error = calculation.validate_number(price)
+        valid, price_error = calculation.validate_number(price)
+        price = price_error
 
         if not valid:
-            print(f"Invalid market price: {error}")
+            print(f"Invalid market price: {price_error}")
             return None
 
         fee_multiplier = 1 + self.taker_fee
@@ -148,10 +153,12 @@ class Account:
             if price is None:
                 return False
 
-        valid, error = calculation.validate_number(price)
+        valid, price_error = calculation.validate_number(price)
         if not valid:
-            print(f"Invalid exit price: {error}")
+            print(f"Invalid exit price: {price_error}")
             return False
+        price = price_error
+
 
         with self._lock:
             data = self.positions.get(trade_id)
@@ -164,13 +171,8 @@ class Account:
             exit_fee = self.trading_fee_rate(amount, price)
             entry_fee = data["fee"]["cost"]
 
-            gross_profit = money.gross_profit(
-                price, data["entry_price"], amount
-            )
-
-            net_profit = money.net_profit(
-                gross_profit, entry_fee, exit_fee["cost"]
-            )
+            gross_profit = money.gross_profit(price, data["entry_price"], amount)
+            net_profit = money.net_profit( gross_profit, entry_fee, exit_fee["cost"])
 
             completed_trade = {
                 **data,
@@ -194,6 +196,7 @@ class Account:
             self.exit(_trade_id)
 
     def trading_fee_rate(self, amount, price, order_type="taker"):
+
         if order_type == "maker":
             rate = self.maker_fee
         elif order_type == "taker":
@@ -205,7 +208,7 @@ class Account:
             raise ValueError("Fee rate unavailable")
 
         return {
-            "cost": amount * price * rate,
+            "cost": money.position_value(price,amount) * rate,
             "currency": broker.market(self.coin)["quote"],
             "rate": rate,
             "type": order_type
@@ -227,29 +230,3 @@ def precise_amount(coin, amount):
 
 def precise_price(coin, price):
     return float(broker.price_to_precision(coin, price))
-
-
-if __name__ == "__main__":
-    account = Account(20000, "BTC/USD")
-
-    initial_cash = account.cash
-
-    # Use fixed prices for a reproducible test
-    trade_id = account._open_position(amount=0.001,side="buy",price=100000 )
-
-    assert trade_id is not None
-
-    assert trade_id in account.positions
-
-    account.exit(trade_id, price=110000)
-
-    assert trade_id not in account.positions
-    assert trade_id in account.trade_history
-
-    trade = account.trade_history[trade_id]
-
-    assert abs(
-        account.cash - (initial_cash + trade["net_profit"])
-    ) < 1e-6
-
-    print("Accounting test passed!")

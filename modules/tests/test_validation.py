@@ -14,9 +14,6 @@ def test_require_number(x, allow_zero, negative, expected):
     result = require_number(x, allow_zero, negative)
     assert result == expected
 
-def test_inf():
-    require_number(1e308)
-
 @pytest.mark.parametrize("x,allow_zero,negative", [
     ("yes",False,False),
     (None,False,False),

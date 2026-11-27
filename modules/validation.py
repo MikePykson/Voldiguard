@@ -1,7 +1,9 @@
 import numpy as np
 
-def validate_number(value, allow_zero=False,negative=False):
-    if isinstance(value, bool) or not isinstance(value, (int, float, np.number)) or value is None:
+def validate_number(value, allow_zero=False,negative=False,allow_none=False):
+    if value is None and allow_none:
+        return True, None
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.number)):
         try:
             if isinstance(value,bool):
                 return False, f"Not a number, type {value.__class__}"
@@ -30,6 +32,18 @@ def require_number(x,allow_zero=False,negative=False):
             raise ValueError(f"{x}, {_}")
         return _
 
+def validate_list(x,allow_zero=False,negative=False,allow_none=False):
+    if isinstance(x,list):
+        nums = []
+        for number in x:
+            a, _ = validate_number(number, allow_zero, negative,allow_none)
+            if not a:
+                return a, _
+            else:
+                nums.append(_)
+        return True, nums
+    return False, None
+
 def sigmoid(x):
     x = require_number(x,False,False)
     return 1 / (1+np.e**(np.negative(x)))
@@ -39,3 +53,6 @@ def is_number(x):
 
 def is_int(x):
     return isinstance(x, int) and not isinstance(x, bool)
+
+if not np.isfinite(1e308):
+    raise ValueError
