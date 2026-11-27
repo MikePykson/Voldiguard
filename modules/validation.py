@@ -8,7 +8,7 @@ def validate_number(value, allow_zero=False,negative=False,allow_none=False):
             if isinstance(value,bool):
                 return False, f"Not a number, type {value.__class__}"
             value = float(value)
-        except ValueError, TypeError:
+        except (ValueError, TypeError):
             return False, f"Not a number, type {value.__class__}"
     if np.isnan(value) or np.isinf(value):
         return False, "Not a finite number"

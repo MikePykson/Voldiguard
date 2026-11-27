@@ -4,6 +4,10 @@ venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
 
 # Machine-specific IDE configuration
 .idea/
