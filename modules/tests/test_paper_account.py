@@ -8,7 +8,6 @@ import pytest
 with patch.object(ccxt.kraken, "load_markets", return_value={}):
     from modules import paper_account
 
-
 class FakeExchange:
     # Fake exchange used to replace the ccxt exchanges functions and variables, i.e. symbols.
 

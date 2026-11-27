@@ -35,11 +35,12 @@ class Account:
         self.minimum_cost = market["limits"]["cost"]["min"]
 
     def _open_position(self, amount, side, stop_loss=None, take_profit=None,price=None):
-        amount = float(broker.amount_to_precision(self.coin, amount))
         valid, error = calculation.validate_number(amount)
         if not valid:
             print(f"Invalid amount after precision adjustment: {error}")
             return None
+        else:
+            amount = float(broker.amount_to_precision(self.coin, error))
 
         if self.minimum_amount is not None and amount < self.minimum_amount:
             print(f"Amount below minimum: {self.minimum_amount}")

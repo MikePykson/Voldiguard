@@ -10,9 +10,8 @@ def validate_number(value, allow_zero=False,negative=False):
             return False, f"Not a number, type {value.__class__}"
     if np.isnan(value) or np.isinf(value):
         return False, "Not a finite number"
-    if value < 0 or (value == 0 and not allow_zero):
-        if not negative:
-            return False, "Must be positive"
+    if (value < 0 and not negative) or (value == 0 and not allow_zero):
+        return False, "Must be positive"
     return True, value
 
 def require_number(x,allow_zero=False,negative=False):
