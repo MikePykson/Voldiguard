@@ -1,9 +1,3 @@
-"""Unit tests for Voldiguard's modules/data_validation.py.
-
-Tests use temporary CSV files, so they never change your actual data/raw or data/clean
-folders. Run: python -m pytest modules/tests/test_data_validation.py -v
-"""
-
 from pathlib import Path
 
 import pandas as pd
