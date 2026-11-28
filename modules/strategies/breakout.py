@@ -1,6 +1,13 @@
+from modules.validation import *
+
 REWARD_RATIO = 2  # take profit is this many times the distance from entry to stop
 
 def breakout_signal(candles, reward_ratio=REWARD_RATIO):
+    valid, value = validate_number(reward_ratio)
+    if not valid:
+        raise ValueError
+    reward_ratio = value
+
     if len(candles) < 2:
         return None
 

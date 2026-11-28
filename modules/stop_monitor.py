@@ -18,10 +18,11 @@ def check_exit(position, price):
     return None
 
 def check_positions(account, price):
-    value,number_reason = calc.validate_number(price)
+    value,secondary = calc.validate_number(price)
     if not value:
-        print(number_reason)
+        print(secondary)
         return
+    price = secondary
 
     for trade_id, data in list(account.positions.items()):
         try:
