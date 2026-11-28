@@ -1,4 +1,4 @@
-"""Unit and controlled integration tests for modules.stop_monitor.
+"""Unit and controlled g tests for modules.stop_monitor.
 
 No network requests are made: ccxt.async_support.kraken is replaced with a
 small asynchronous fake. Tests that exercise the event loop use asyncio.run(),
