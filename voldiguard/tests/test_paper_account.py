@@ -12,7 +12,7 @@ import pytest
 # external call while importing paper_account. This is a temporary workaround
 # until exchange initialization is moved out of import time.
 with patch.object(ccxt.kraken, "load_markets", return_value={}):
-    from modules import paper_account
+    from voldiguard import paper_account
 
 
 class FakeExchange:

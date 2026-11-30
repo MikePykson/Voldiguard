@@ -1,6 +1,6 @@
 """Shared g fixtures; no live Kraken requests or real orders.
 
-Place this directory under Voldiguard/modules/tests/g/ and run pytest
+Place this directory under Voldiguard/voldiguard/tests/g/ and run pytest
 from the project root. Unlike unit tests, these use the real market_data,
 data_validation, strategies, money, paper_account and stop_monitor functions.
 Only the external CCXT exchange is replaced.
@@ -12,17 +12,17 @@ from unittest.mock import patch
 import ccxt
 import pytest
 
-# Voldiguard currently loads Kraken markets when modules.exchange is imported.
+# Voldiguard currently loads Kraken markets when voldiguard.exchange is imported.
 # Prevent that *initial* network request while collecting g tests.
-# The fixture below replaces both modules' broker references for each test.
+# The fixture below replaces both voldiguard' broker references for each test.
 with patch.object(ccxt.kraken, "load_markets", return_value={}):
-    from modules import data_validation, market_data, paper_account
+    from voldiguard import data_validation, market_data, paper_account
 
 
 class FakeExchange:
     """Minimal deterministic substitute for the synchronous Kraken client.
 
-    Only implements the CCXT surface used by the real Voldiguard modules.
+    Only implements the CCXT surface used by the real Voldiguard voldiguard.
     Deliberately not an attempt to emulate all exchange precision/fill rules.
     """
 

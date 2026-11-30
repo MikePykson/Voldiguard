@@ -4,7 +4,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from modules.settings import RAW_DATA, CLEAN_DATA, TIME_FORMAT, PRICE_COLS, SCHEMA
+from voldiguard.settings import RAW_DATA, CLEAN_DATA, TIME_FORMAT, PRICE_COLS, SCHEMA
 
 class ConfigError(Exception):
     def __init__(self, problems):

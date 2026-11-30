@@ -1,7 +1,7 @@
 import ccxt
 import pandas as pd
 import mplfinance as mpf
-from modules import market_data, mplfinance_data_converter
+from voldiguard import market_data, mplfinance_data_converter
 
 exchange = ccxt.kraken()
 

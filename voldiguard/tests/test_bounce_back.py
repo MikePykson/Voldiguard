@@ -1,4 +1,4 @@
-"""Tests for modules.strategies.bounce_back.bounce_back.
+"""Tests for voldiguard.strategies.bounce_back.bounce_back.
 
 OHLCV candle layout: [timestamp_ms, open, high, low, close, volume].
 These tests use invented candles (no Kraken or network calls).
@@ -11,7 +11,7 @@ import pytest
 
 # The strategies package also exports a function called `bounce_back`.
 # import_module gets the module itself, so we can patch its constants.
-bounce_module = import_module("modules.strategies.bounce_back")
+bounce_module = import_module("voldiguard.strategies.bounce_back")
 
 
 def candle(open_, high, low, close, *, timestamp=1_700_000_000_000, volume=1):

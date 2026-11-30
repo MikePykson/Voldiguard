@@ -1,4 +1,4 @@
-"""Tests for modules.strategies.breakout.breakout_signal.
+"""Tests for voldiguard.strategies.breakout.breakout_signal.
 
 OHLCV candle layout: [timestamp_ms, open, high, low, close, volume].
 These tests use invented candles (no Kraken or network calls).
@@ -8,7 +8,7 @@ from copy import deepcopy
 
 import pytest
 
-from modules.strategies.breakout import breakout_signal
+from voldiguard.strategies.breakout import breakout_signal
 
 
 def candle(open_, high, low, close, *, timestamp=1_700_000_000_000, volume=1):

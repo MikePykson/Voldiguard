@@ -20,7 +20,6 @@ def bounce_back(candles):
         risk = close - stop_loss
         take_profit = close + risk * RR
 
-        # Buy
         return {"stop_loss": stop_loss, "take_profit": take_profit}
     return None
 

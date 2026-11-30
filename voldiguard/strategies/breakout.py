@@ -1,4 +1,4 @@
-from modules.validation import *
+from voldiguard.validation import *
 
 REWARD_RATIO = 2  # take profit is this many times the distance from entry to stop
 

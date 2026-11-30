@@ -6,8 +6,8 @@ called here; they should eventually expose a testable signal-dispatch helper.
 
 import pytest
 
-from modules import data_validation, market_data, money
-from modules.strategies import bounce_back, breakout_signal
+from voldiguard import data_validation, market_data, money
+from voldiguard.strategies import bounce_back, breakout_signal
 
 
 def test_breakout_signal_opens_position_with_correct_levels(

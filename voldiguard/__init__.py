@@ -1,4 +1,4 @@
-"""Voldiguard modules. Public name aliases preserve existing class definitions."""
+"""Voldiguard voldiguard. Public name aliases preserve existing class definitions."""
 
 def __getattr__(name):
     if name == "PaperAccount":

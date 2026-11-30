@@ -7,7 +7,7 @@ and data_validation functions run, with only Kraken replaced by FakeExchange.
 import pandas as pd
 import pytest
 
-from modules import data_validation, market_data
+from voldiguard import data_validation, market_data
 
 
 def test_closed_candles_excludes_the_unfinished_candle(exchange_stub, breakout_rows):

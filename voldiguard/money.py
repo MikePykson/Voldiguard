@@ -1,4 +1,4 @@
-from modules.validation import require_number
+from voldiguard.validation import require_number
 import numpy as np
 
 def position_value(price, quantity):

@@ -1,7 +1,7 @@
-"""Unit tests for Voldiguard's modules.market_data.
+"""Unit tests for Voldiguard's voldiguard.market_data.
 
 Run from the repository root:
-    python -m pytest modules/tests/test_market_data.py -v -ra
+    python -m pytest voldiguard/tests/test_market_data.py -v -ra
 
 Kraken is replaced with a predictable local fake; no network or real trading.
 The tests at the bottom are deliberately stricter contract tests: they may fail
@@ -19,7 +19,7 @@ import pytest
 # exchange.py currently invokes load_markets() when imported. Prevent a network
 # request during collection, as in test_paper_account.py.
 with patch.object(ccxt.kraken, "load_markets", return_value={}):
-    from modules import market_data
+    from voldiguard import market_data
 
 
 # Two realistic OHLCV candles: [timestamp_ms, open, high, low, close, volume].

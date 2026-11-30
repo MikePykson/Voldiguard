@@ -1,11 +1,11 @@
 # Keep note this will also be used as a learning script with notes attached to everything
 # So that I may better understand ccxt
-from modules.validation import validate_number
-from modules.data_validation import Config
+from voldiguard.validation import validate_number
+from voldiguard.data_validation import Config
 import pandas as pd
 from datetime import datetime
-from modules.exchange import exchange
-from modules.settings import RAW_DATA, CLEAN_DATA
+from voldiguard.exchange import exchange
+from voldiguard.settings import RAW_DATA, CLEAN_DATA
 from pathlib import Path
 
 filename = False

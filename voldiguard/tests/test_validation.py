@@ -1,4 +1,4 @@
-from modules.validation import *
+from voldiguard.validation import *
 import pytest
 
 @pytest.mark.parametrize("x,allow_zero,negative,expected",[

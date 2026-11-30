@@ -2,8 +2,8 @@
 
 import pytest
 
-from modules import market_data, money, stop_monitor
-from modules.strategies import breakout_signal
+from voldiguard import market_data, money, stop_monitor
+from voldiguard.strategies import breakout_signal
 
 
 @pytest.mark.parametrize("trigger", ["stop_loss", "take_profit"])

@@ -9,7 +9,7 @@ from copy import deepcopy
 import ccxt
 import pytest
 
-from modules import market_data, paper_account, stop_monitor
+from voldiguard import market_data, paper_account, stop_monitor
 
 
 def snapshot(account):

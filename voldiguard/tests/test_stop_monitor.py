@@ -1,4 +1,4 @@
-"""Unit and controlled g tests for modules.stop_monitor.
+"""Unit and controlled g tests for voldiguard.stop_monitor.
 
 No network requests are made: ccxt.async_support.kraken is replaced with a
 small asynchronous fake. Tests that exercise the event loop use asyncio.run(),
@@ -14,7 +14,7 @@ from copy import deepcopy
 
 import pytest
 
-from modules import stop_monitor
+from voldiguard import stop_monitor
 
 
 # ---------------------------------------------------------------------------

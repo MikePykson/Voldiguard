@@ -1,8 +1,8 @@
 import numpy as np
 
-from modules import validation as calculation,money,settings as config
+from voldiguard import validation as calculation,money,settings as config
 import ccxt
-from modules.exchange import exchange as broker
+from voldiguard.exchange import exchange as broker
 import datetime as dt
 import itertools
 import threading

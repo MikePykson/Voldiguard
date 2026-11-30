@@ -1,6 +1,6 @@
 import asyncio
 import ccxt.async_support as ccxt
-import modules.validation as calc
+import voldiguard.validation as calc
 
 def check_exit(position, price):
     stop_loss = position["stop_loss"]

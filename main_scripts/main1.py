@@ -1,13 +1,13 @@
 import datetime as dt
 import threading
 import ccxt
-from modules.stop_monitor import run_monitor
-from modules.settings import TIME_FORMAT
-from modules.paper_account import Account
-from modules.market_data import closed_candles
-import modules.strategies as strategies
-from modules.money import portfolio_value
-from modules.paper_account import current_market_value
+from voldiguard.stop_monitor import run_monitor
+from voldiguard.settings import TIME_FORMAT
+from voldiguard.paper_account import Account
+from voldiguard.market_data import closed_candles
+import voldiguard.strategies as strategies
+from voldiguard.money import portfolio_value
+from voldiguard.paper_account import current_market_value
 
 COIN = "BTC/USD"
 TIMEFRAME = "1m"

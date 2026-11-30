@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from modules import data_validation as dv
+from voldiguard import data_validation as dv
 
 
 COLUMNS = ["timestamp", "open", "high", "low", "close", "volume"]

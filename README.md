@@ -20,12 +20,12 @@ reconstruct it with the commands above.
 
 ## File moves
 
-- `modules/config.py` → `modules/data_validation.py`; its existing constants are provided
-  by `modules/settings.py` and the validator's original code is intact.
-- `modules/calculation.py` → `modules/validation.py` + `modules/money.py` (split by functions).
-- `modules/trade.py` → `modules/paper_account.py`.
-- `modules/account_monitor.py` → `modules/stop_monitor.py`.
-- `strategys/_01.py` → `modules/strategies/breakout.py`.
+- `voldiguard/config.py` → `voldiguard/data_validation.py`; its existing constants are provided
+  by `voldiguard/settings.py` and the validator's original code is intact.
+- `voldiguard/calculation.py` → `voldiguard/validation.py` + `voldiguard/money.py` (split by functions).
+- `voldiguard/trade.py` → `voldiguard/paper_account.py`.
+- `voldiguard/account_monitor.py` → `voldiguard/stop_monitor.py`.
+- `strategys/_01.py` → `voldiguard/strategies/breakout.py`.
 - `data/raw_data/*` → `data/raw/*`.
 - `Voldiguard Vault/` → `notes/` (Obsidian configuration included).
 - `sessions/_01` → `notes/sessions/_01`.
@@ -36,7 +36,7 @@ reconstruct it with the commands above.
   Public aliases `from modules import PaperAccount, OhlcvValidator` expose the desired names
   without rewriting either class. Existing imports inside the project use the original names.
 - Both the market data module and the account use the shared **synchronous** Kraken instance
-  in `modules/exchange.py`. The asynchronous watcher still opens its own **asynchronous**
+  in `voldiguard/exchange.py`. The asynchronous watcher still opens its own **asynchronous**
   exchange instance: a synchronous ccxt object cannot be reused for async calls without
   changing the watcher's logic.
 - Only imports, moving existing top-level initialisation into dedicated modules, and
@@ -52,8 +52,8 @@ reconstruct it with the commands above.
 ## Running imports in your own code
 
 ```python
-from modules.market_data import closed_candles
-from modules.paper_account import Account
-from modules import PaperAccount, OhlcvValidator
-from modules.strategies.breakout import breakout_signal
+from voldiguard.market_data import closed_candles
+from voldiguard.paper_account import Account
+from voldiguard import PaperAccount, OhlcvValidator
+from voldiguard.strategies.breakout import breakout_signal
 ```

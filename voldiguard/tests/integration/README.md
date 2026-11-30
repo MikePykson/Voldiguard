@@ -30,16 +30,16 @@ Voldiguard/
 From the **project root**, run:
 
 ```bash
-python -m pytest modules/tests/g -v -ra
+python -m pytest voldiguard/tests/g -v -ra
 ```
 
 To focus on one layer at a time:
 
 ```bash
-python -m pytest modules/tests/g/test_trade_lifecycle.py -v -ra
-python -m pytest modules/tests/g/test_strategy_execution.py -v -ra
-python -m pytest modules/tests/g/test_data_pipeline.py -v -ra
-python -m pytest modules/tests/g/test_failure_recovery.py -v -ra
+python -m pytest voldiguard/tests/g/test_trade_lifecycle.py -v -ra
+python -m pytest voldiguard/tests/g/test_strategy_execution.py -v -ra
+python -m pytest voldiguard/tests/g/test_data_pipeline.py -v -ra
+python -m pytest voldiguard/tests/g/test_failure_recovery.py -v -ra
 ```
 
 If the project does not already have dependencies installed:
