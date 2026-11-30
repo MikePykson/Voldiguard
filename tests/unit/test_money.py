@@ -1,7 +1,7 @@
 import copy
 
 import pytest
-from voldiguard import money
+from voldiguard.trading import money
 
 
 # 1. Standard calculations ---------------------------------------------------

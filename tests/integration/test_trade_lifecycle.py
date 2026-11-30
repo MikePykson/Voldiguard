@@ -2,7 +2,8 @@
 
 import pytest
 
-from voldiguard import market_data, money, stop_monitor
+from voldiguard.trading import stop_monitor, money
+from voldiguard.data import market_data
 from voldiguard.strategies import breakout_signal
 
 

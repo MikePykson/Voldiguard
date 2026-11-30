@@ -2,9 +2,9 @@
 
 def __getattr__(name):
     if name == "PaperAccount":
-        from .paper_account import Account
+        from voldiguard.trading.account import Account
         return Account
     if name == "OhlcvValidator":
-        from .data_validation import Config
+        from voldiguard.data.ohlcv_validator import Config
         return Config
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -1,7 +1,7 @@
 # Voldiguard — Integration Testing Guide
 
 > [!info] What this folder tests
-> This suite uses your **real Voldiguard Python modules together**, with a deterministic `FakeExchange` in place of Kraken. No live market access, real orders, or modification of your regular `../../../data/raw` and `../../../data/clean` folders is required.
+> This suite uses your **real Voldiguard Python modules together**, with a deterministic `FakeExchange` in place of Kraken. No live market access, real orders, or modification of your regular `../../data/raw` and `../../data/clean` folders is required.
 
 ## Install this folder
 
@@ -36,10 +36,10 @@ python -m pytest voldiguard/tests/g -v -ra
 To focus on one layer at a time:
 
 ```bash
-python -m pytest voldiguard/tests/g/test_trade_lifecycle.py -v -ra
-python -m pytest voldiguard/tests/g/test_strategy_execution.py -v -ra
-python -m pytest voldiguard/tests/g/test_data_pipeline.py -v -ra
-python -m pytest voldiguard/tests/g/test_failure_recovery.py -v -ra
+python -m pytest tests/integration/test_trade_lifecycle.py -v -ra
+python -m pytest tests/integration/test_strategy_execution.py -v -ra
+python -m pytest tests/integration/test_data_pipeline.py -v -ra
+python -m pytest tests/integration/test_failure_recovery.py -v -ra
 ```
 
 If the project does not already have dependencies installed:
@@ -60,7 +60,7 @@ python -m pip install -r requirements.txt pytest
 
 - **Real:** `market_data.closed_candles`, `file_convert`, `data_validation.Config`, `breakout_signal`, `bounce_back`, `Account`, `money` calculations, and `stop_monitor.check_positions`.
 - **Fake:** CCXT's synchronous Kraken client. The fake supplies deterministic candles, prices, market rules and fees. That makes the suite fast, reproducible and completely offline.
-- **Not exercised:** The infinite polling loops inside `../../../main_scripts/main0.py` and `main1.py`, async Kraken connections, exchange-specific real-world precision/slippage, or genuine order execution. `Account` is paper trading only.
+- **Not exercised:** The infinite polling loops inside `../../main_scripts/main0.py` and `main1.py`, async Kraken connections, exchange-specific real-world precision/slippage, or genuine order execution. `Account` is paper trading only.
 
 ## What each file checks
 
@@ -114,4 +114,4 @@ Notice that we do **not** mock `money.net_profit()` or `Account.exit()` in the l
 - Enforce the five-open-position limit **per order**, not only once before processing multiple strategy signals.
 - Review ledger atomicity and output formatting before building the GUI.
 - Add deterministic concurrency tests for account balance updates, plus a separate opt-in live Kraken smoke test (outside this offline suite).
-- Keep `../../../README.md`, dependency installation, and entry points accurate for your GitHub portfolio.
+- Keep `../../README.md`, dependency installation, and entry points accurate for your GitHub portfolio.

@@ -1,6 +1,6 @@
-"""Shared g fixtures; no live Kraken requests or real orders.
+"""Shared integration fixtures; no live Kraken requests or real orders.
 
-Place this directory under Voldiguard/voldiguard/tests/g/ and run pytest
+Place this directory under Voldiguard/tests/integration/ and run pytest
 from the project root. Unlike unit tests, these use the real market_data,
 data_validation, strategies, money, paper_account and stop_monitor functions.
 Only the external CCXT exchange is replaced.
@@ -13,10 +13,11 @@ import ccxt
 import pytest
 
 # Voldiguard currently loads Kraken markets when voldiguard.exchange is imported.
-# Prevent that *initial* network request while collecting g tests.
-# The fixture below replaces both voldiguard' broker references for each test.
+# Prevent that *initial* network request while collecting integration tests.
+# The fixture below replaces both Voldiguard's broker references for each test.
 with patch.object(ccxt.kraken, "load_markets", return_value={}):
-    from voldiguard import data_validation, market_data, paper_account
+    from voldiguard.trading import account as paper_account
+    from voldiguard.data import market_data, csv_io, ohlcv_validator as data_validation
 
 
 class FakeExchange:
@@ -98,8 +99,8 @@ def output_dirs(monkeypatch, tmp_path):
     clean = tmp_path / "clean"
     raw.mkdir()
     clean.mkdir()
-    monkeypatch.setattr(market_data, "RAW_DATA", raw)
-    monkeypatch.setattr(market_data, "filename", False)
+    monkeypatch.setattr(csv_io, "RAW_DATA", raw)
+    monkeypatch.setattr(csv_io, "filename", False)
     monkeypatch.setattr(data_validation, "CLEAN_DATA", clean)
     return raw, clean
 

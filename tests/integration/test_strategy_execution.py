@@ -6,7 +6,8 @@ called here; they should eventually expose a testable signal-dispatch helper.
 
 import pytest
 
-from voldiguard import data_validation, market_data, money
+from voldiguard.trading import money
+from voldiguard.data import market_data, csv_io, ohlcv_validator as data_validation
 from voldiguard.strategies import bounce_back, breakout_signal
 
 
@@ -89,7 +90,7 @@ def test_bad_candle_removed_before_strategy_cannot_trigger_trade(
         make_candle(1, 105, 108, 102, 114),  # malformed high/close
         make_candle(2),
     ]
-    path = market_data.file_convert(
+    path = csv_io.file_convert(
         market_data.closed_candles("BTC/USD", "1m", 2), "strategy_input.csv"
     )
     cleaned = data_validation.Config(path).clean()

@@ -1,59 +1,51 @@
-# Voldiguard — reorganised project
+# Voldiguard
 
-This archive retains the original trading and validation logic. The source files have been
-relocated into modules matching the requested layout, and imports have been updated.
-No trading algorithms, stop-loss conditions, function bodies or class bodies were rewritten.
+Voldiguard is a **paper-trading** Python project using Kraken market data through CCXT. It implements a simulated account, financial calculations, basic strategy signals, OHLCV validation, and a background protective-exit monitor. It does not place real orders.
 
-## Install and run
+## Install (Python 3.12 or newer)
 
-From the `Voldiguard` project directory:
+From the repository root:
 
 ```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python main.py
+python -m pip install pytest pytest-cov
 ```
 
-A Windows-specific `venv/` from the uploaded ZIP was omitted because it is machine-specific;
-reconstruct it with the commands above.
+The application loads Kraken market information on import, so running it normally requires network access. Tests mock external exchange behavior and should not place orders.
 
-## File moves
+## Run
 
-- `voldiguard/config.py` → `voldiguard/data_validation.py`; its existing constants are provided
-  by `voldiguard/settings.py` and the validator's original code is intact.
-- `voldiguard/calculation.py` → `voldiguard/validation.py` + `voldiguard/money.py` (split by functions).
-- `voldiguard/trade.py` → `voldiguard/paper_account.py`.
-- `voldiguard/account_monitor.py` → `voldiguard/stop_monitor.py`.
-- `strategys/_01.py` → `voldiguard/strategies/breakout.py`.
-- `data/raw_data/*` → `data/raw/*`.
-- `Voldiguard Vault/` → `notes/` (Obsidian configuration included).
-- `sessions/_01` → `notes/sessions/_01`.
-
-## Compatibility and constraints
-
-- The existing `Account` and `Config` **class declarations are unchanged** as requested.
-  Public aliases `from modules import PaperAccount, OhlcvValidator` expose the desired names
-  without rewriting either class. Existing imports inside the project use the original names.
-- Both the market data module and the account use the shared **synchronous** Kraken instance
-  in `voldiguard/exchange.py`. The asynchronous watcher still opens its own **asynchronous**
-  exchange instance: a synchronous ccxt object cannot be reused for async calls without
-  changing the watcher's logic.
-- Only imports, moving existing top-level initialisation into dedicated modules, and
-  moving existing constants and function definitions into the requested modules were done.
-  The bodies of all original functions and classes are untouched.
-- `main.py` still refers to `strategys._01.breakout_signal(...)`; the new strategies package
-  supplies that name as an import alias, without modifying the function call.
-- The `.git/` history and the original Obsidian vault were preserved. The Windows `venv/`,
-  generated Python bytecode, and machine-specific `.idea/` folder were left out.
-- An empty `tests/` directory has been created; no tests were present in the upload.
-- The external Kraken API and end-to-end trading loop have **not** been tested here.
-
-## Running imports in your own code
-
-```python
-from voldiguard.market_data import closed_candles
-from voldiguard.paper_account import Account
-from voldiguard import PaperAccount, OhlcvValidator
-from voldiguard.strategies.breakout import breakout_signal
+```powershell
+python main.py --mode both    # Bounce-back + breakout (previous main0.py)
+python main.py --mode bounce  # Bounce-back only (previous main1.py)
+python main.py --help
 ```
+
+The original mode-specific starting cash defaults are kept; override them with `--cash 20000`. Terminal commands: `portfolio` displays account state, `end`, `stop`, or `exit` quits; bounce-only mode also recognizes `close`, `return`, and `cancel`.
+
+## Tests
+
+```powershell
+python -m pytest -q -ra
+python -m pytest --cov=voldiguard --cov-branch --cov-report=term-missing
+```
+
+Tests live under `tests/unit/` and `tests/integration/`. Some tests intentionally record known display-formatting behavior as an expected failure. Check pytest's `xfailed`/`xpassed` counters as well as passes.
+
+## Package map
+
+- `voldiguard/config.py` — time, schema, and filesystem settings
+- `voldiguard/exchange.py` — the CCXT instance, ticker and precision helpers
+- `voldiguard/validation.py` — generic numeric validators
+- `voldiguard/data/` — fetch OHLCV, CSV conversion, validator and chart DataFrame converter
+- `voldiguard/trading/` — simulated account, money calculations, protection monitor
+- `voldiguard/strategies/` — independent breakout and bounce-back signals
+- `voldiguard/app/` — one trading loop and user interaction
+- `scripts/` — optional experiments/demos, not part of the live runner
+- `docs/` — architecture notes and migration record
+
+## Known follow-ups
+
+This reorganisation mostly moves code and updates imports. It does **not** redesign the existing financial logic. The known issues worth reviewing separately are: import-time `load_markets`, account cash/position updates not fully inside one lock, CLI formatting coupled to trade execution, and the combined strategy loop's position-count check being outside the per-strategy loop.

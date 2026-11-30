@@ -1,13 +1,13 @@
 """Integration: synchronous CCXT facade -> OHLCV conversion -> CSV validator.
 
-These are g tests, not a live exchange test. The real market_data
+These are integration tests, not a live exchange test. The real market_data
 and data_validation functions run, with only Kraken replaced by FakeExchange.
 """
 
 import pandas as pd
 import pytest
 
-from voldiguard import data_validation, market_data
+from voldiguard.data import market_data, csv_io, ohlcv_validator as data_validation
 
 
 def test_closed_candles_excludes_the_unfinished_candle(exchange_stub, breakout_rows):
@@ -27,7 +27,7 @@ def test_fetched_candles_roundtrip_through_csv_and_cleaning(
     raw_dir, clean_dir = output_dirs
 
     rows = market_data.closed_candles("BTC/USD", "1m", 2)
-    csv_path = market_data.file_convert(rows, "pipeline.csv")
+    csv_path = csv_io.file_convert(rows, "pipeline.csv")
     validator = data_validation.Config(csv_path)
     cleaned = validator.clean()
 
@@ -51,7 +51,7 @@ def test_cleaning_rejects_malformed_exchange_candle_without_losing_good_row(
     ]
     _, clean_dir = output_dirs
 
-    path = market_data.file_convert(
+    path = csv_io.file_convert(
         market_data.closed_candles("BTC/USD", "1m", 2), "bad_row.csv"
     )
     validator = data_validation.Config(path)
@@ -72,7 +72,7 @@ def test_duplicate_closed_timestamp_is_removed_by_cleaner(
     duplicate = make_candle(1, 105, 115, 100, 111)
     exchange_stub.rows = [first, second, duplicate, make_candle(3)]
 
-    csv_path = market_data.file_convert(
+    csv_path = csv_io.file_convert(
         market_data.closed_candles("BTC/USD", "1m", 3), "duplicates.csv"
     )
     validator = data_validation.Config(csv_path)

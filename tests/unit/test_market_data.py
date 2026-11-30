@@ -1,7 +1,7 @@
 """Unit tests for Voldiguard's voldiguard.market_data.
 
 Run from the repository root:
-    python -m pytest voldiguard/tests/test_market_data.py -v -ra
+    python -m pytest tests/unit/test_market_data.py -v -ra
 
 Kraken is replaced with a predictable local fake; no network or real trading.
 The tests at the bottom are deliberately stricter contract tests: they may fail
@@ -19,8 +19,8 @@ import pytest
 # exchange.py currently invokes load_markets() when imported. Prevent a network
 # request during collection, as in test_paper_account.py.
 with patch.object(ccxt.kraken, "load_markets", return_value={}):
-    from voldiguard import market_data
-
+    from voldiguard.data import market_data, csv_io
+    from voldiguard.app import cli
 
 # Two realistic OHLCV candles: [timestamp_ms, open, high, low, close, volume].
 # 2024-01-01 00:00 and 00:01 UTC.
@@ -52,6 +52,8 @@ def fake_exchange(monkeypatch):
     # These are captured at import time in the current market_data.py.
     monkeypatch.setattr(market_data, "VALID_SYMBOLS", ["BTC/USD", "ETH/USD"])
     monkeypatch.setattr(market_data, "VALID_TIMEFRAMES", ["1m", "5m", "1h"])
+    monkeypatch.setattr(cli, "VALID_SYMBOLS", ["BTC/USD", "ETH/USD"])
+    monkeypatch.setattr(cli, "VALID_TIMEFRAMES", ["1m", "5m", "1h"])
     return exchange
 
 
@@ -59,8 +61,8 @@ def fake_exchange(monkeypatch):
 def raw_folder(monkeypatch, tmp_path):
     """Redirect CSV writes to pytest's temporary directory, never real data/."""
     folder = tmp_path / "raw"
-    monkeypatch.setattr(market_data, "RAW_DATA", folder)
-    monkeypatch.setattr(market_data, "filename", False)
+    monkeypatch.setattr(csv_io, "RAW_DATA", folder)
+    monkeypatch.setattr(csv_io, "filename", False)
     return folder
 
 
@@ -157,7 +159,7 @@ def test_closed_candles_does_not_mutate_exchange_rows(fake_exchange):
 
 
 def test_file_convert_writes_correct_schema_and_values(raw_folder):
-    path = market_data.file_convert([CANDLE_A, CANDLE_B], "history.csv")
+    path = csv_io.file_convert([CANDLE_A, CANDLE_B], "history.csv")
 
     assert path == raw_folder / "history.csv"
     assert path.is_file()
@@ -173,26 +175,26 @@ def test_file_convert_writes_correct_schema_and_values(raw_folder):
 
 def test_file_convert_creates_missing_raw_directory(raw_folder):
     assert not raw_folder.exists()
-    result = market_data.file_convert([CANDLE_A], "candles.csv")
+    result = csv_io.file_convert([CANDLE_A], "candles.csv")
     assert raw_folder.is_dir()
     assert result.is_file()
 
 
 def test_file_convert_uses_default_filename(raw_folder):
-    result = market_data.file_convert([CANDLE_A])
+    result = csv_io.file_convert([CANDLE_A])
     assert result == raw_folder / "ohlcv.csv"
 
 
 @pytest.mark.parametrize("requested", ["../outside.csv", "subfolder/example.csv", "/tmp/example.csv"])
 def test_file_convert_strips_directories_from_given_filename(raw_folder, requested):
-    result = market_data.file_convert([CANDLE_A], requested)
+    result = csv_io.file_convert([CANDLE_A], requested)
     assert result.parent == raw_folder
     assert result.name == Path(requested).name
     assert result.exists()
 
 
 def test_file_convert_writes_headers_for_empty_data(raw_folder):
-    result = market_data.file_convert([], "empty.csv")
+    result = csv_io.file_convert([], "empty.csv")
     df = pd.read_csv(result)
     assert df.empty
     assert list(df.columns) == ["timestamp", "open", "high", "low", "close", "volume"]
@@ -201,29 +203,29 @@ def test_file_convert_writes_headers_for_empty_data(raw_folder):
 def test_file_convert_does_not_modify_input_candles(raw_folder):
     rows = [CANDLE_A.copy(), CANDLE_B.copy()]
     before = deepcopy(rows)
-    market_data.file_convert(rows, "unchanged.csv")
+    csv_io.file_convert(rows, "unchanged.csv")
     assert rows == before
 
 
 @pytest.mark.parametrize("broken_row", [[], [1704067200000, 100], [1704067200000] * 5])
 def test_file_convert_rejects_incomplete_candle_without_writing_file(raw_folder, broken_row):
     with pytest.raises(IndexError):
-        market_data.file_convert([broken_row], "broken.csv")
+        csv_io.file_convert([broken_row], "broken.csv")
     assert not (raw_folder / "broken.csv").exists()
 
 
 def test_file_convert_rejects_invalid_timestamp_without_writing_file(raw_folder):
     invalid = ["invalid-time", 100, 110, 90, 105, 12.5]
     with pytest.raises((ValueError, TypeError)):
-        market_data.file_convert([invalid], "bad_timestamp.csv")
+        csv_io.file_convert([invalid], "bad_timestamp.csv")
     assert not (raw_folder / "bad_timestamp.csv").exists()
 
 
 def test_file_convert_interactive_filename_mode(monkeypatch, raw_folder):
-    monkeypatch.setattr(market_data, "filename", True)
+    monkeypatch.setattr(csv_io, "filename", True)
     monkeypatch.setattr("builtins.input", lambda prompt: "from_prompt.csv")
 
-    result = market_data.file_convert([CANDLE_A])
+    result = csv_io.file_convert([CANDLE_A])
 
     assert result == raw_folder / "from_prompt.csv"
     assert result.exists()
@@ -245,9 +247,9 @@ def test_repeat_ohlcv_data_retries_bad_inputs(monkeypatch, fake_exchange):
         captured.append((symbol, timeframe, limit))
         return [CANDLE_A]
 
-    monkeypatch.setattr(market_data, "ohlcv_data", fake_ohlcv_data)
+    monkeypatch.setattr(cli, "ohlcv_data", fake_ohlcv_data)
 
-    assert market_data.repeat_ohlcv_data() == [CANDLE_A]
+    assert cli.repeat_ohlcv_data() == [CANDLE_A]
     assert captured == [("BTC/USD", "1m", 2)]
 
 

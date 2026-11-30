@@ -14,7 +14,7 @@ from copy import deepcopy
 
 import pytest
 
-from voldiguard import stop_monitor
+from voldiguard.trading import stop_monitor
 
 
 # ---------------------------------------------------------------------------

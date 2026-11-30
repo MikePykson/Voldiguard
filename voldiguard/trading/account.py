@@ -1,8 +1,14 @@
 import numpy as np
 
-from voldiguard import validation as calculation,money,settings as config
+from voldiguard import validation as calculation, config
+from voldiguard.trading import money
 import ccxt
 from voldiguard.exchange import exchange as broker
+from voldiguard.exchange import (
+    current_market_value as _current_market_value,
+    precise_amount as _precise_amount,
+    precise_price as _precise_price,
+)
 import datetime as dt
 import itertools
 import threading
@@ -60,7 +66,7 @@ class Account:
 
 
         timestamp = dt.datetime.now(dt.timezone.utc).strftime(config.TIME_FORMAT)
-        cost = money.position_value(price,amount)
+        cost = money.position_value(price, amount)
 
         with self._lock:
             if cost > self.cash:
@@ -165,7 +171,7 @@ class Account:
             exit_fee = self.trading_fee_rate(amount, price)
             entry_fee = data["fee"]["cost"]
 
-            net_profit = money.net_profit( gross_profit, entry_fee, exit_fee["cost"])
+            net_profit = money.net_profit(gross_profit, entry_fee, exit_fee["cost"])
 
             completed_trade = {
                 **data,
@@ -200,25 +206,19 @@ class Account:
             raise ValueError("Fee rate unavailable")
 
         return {
-            "cost": money.position_value(price,amount) * rate,
+            "cost": money.position_value(price, amount) * rate,
             "currency": broker.market(self.coin)["quote"],
             "rate": rate,
             "type": order_type
         }
 
-
+# Backward-compatible boundaries for existing Account tests that patch `broker`.
+# Exchange interactions themselves live in voldiguard.exchange.
 def current_market_value(coin):
-    try:
-        tick = broker.fetch_ticker(coin)["last"]
-    except ccxt.NetworkError as error:
-        print(f"Fetch failed: {error}")
-        return None
-    else:
-        return tick
-
+    return _current_market_value(coin, broker)
 
 def precise_amount(coin, amount):
-    return float(broker.amount_to_precision(coin, amount))
+    return _precise_amount(coin, amount, broker)
 
 def precise_price(coin, price):
-    return float(broker.price_to_precision(coin, price))
+    return _precise_price(coin, price, broker)

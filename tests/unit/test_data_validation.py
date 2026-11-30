@@ -1,10 +1,7 @@
-from pathlib import Path
-
 import pandas as pd
 import pytest
 
-from voldiguard import data_validation as dv
-
+from voldiguard.data import ohlcv_validator as dv
 
 COLUMNS = ["timestamp", "open", "high", "low", "close", "volume"]
 
